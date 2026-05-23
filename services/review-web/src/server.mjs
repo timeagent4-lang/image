@@ -202,7 +202,12 @@ export function createReviewServer(config = readConfig()) {
   });
 }
 
-if (typeof process !== "undefined" && import.meta.url === `file://${process.argv[1]}`) {
+export function isMainModule(moduleUrl, argvPath) {
+  if (!argvPath) return false;
+  return path.resolve(fileURLToPath(moduleUrl)) === path.resolve(argvPath);
+}
+
+if (typeof process !== "undefined" && isMainModule(import.meta.url, process.argv[1])) {
   const config = readConfig();
   createReviewServer(config).listen(config.port, () => {
     console.log(`review-web listening on ${config.port}`);

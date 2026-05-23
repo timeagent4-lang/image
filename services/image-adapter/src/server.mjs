@@ -1,4 +1,6 @@
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { readConfig } from "./config.mjs";
 import { generateQueuedTasks, generateTask } from "./generator.mjs";
 import { loadRuntimeConfig } from "./runtime-settings.mjs";
@@ -80,7 +82,12 @@ export function createAdapterServer(config = readConfig()) {
   });
 }
 
-if (typeof process !== "undefined" && import.meta.url === `file://${process.argv[1]}`) {
+export function isMainModule(moduleUrl, argvPath) {
+  if (!argvPath) return false;
+  return path.resolve(fileURLToPath(moduleUrl)) === path.resolve(argvPath);
+}
+
+if (typeof process !== "undefined" && isMainModule(import.meta.url, process.argv[1])) {
   const config = readConfig();
   createAdapterServer(config).listen(config.port, () => {
     console.log(`image-adapter listening on ${config.port}`);

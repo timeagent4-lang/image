@@ -21,6 +21,8 @@ docker compose up --build
 - n8n：http://localhost:5678
 - image-adapter 健康检查：http://localhost:7070/health
 
+第一次打开 n8n 后，可以导入 `n8n/workflows/image-replacement.json`。工作流默认不自动启用，确认 `.env` 配置和目录挂载无误后再启用。
+
 ## 图片目录
 
 商品图放入：
@@ -52,6 +54,33 @@ data/tasks/              任务元数据
 - 重做：对同一商品图和参考图组合生成新版本，例如 `v02`。
 - 重试：失败任务会回到队列。
 - 管理员：切换供应商、调整生成参数、编辑中文/英文提示词。
+
+管理员密码来自 `.env` 的 `ADMIN_PASSWORD`。普通审核操作不需要密码，保存供应商和提示词时才需要。
+
+## 本地开发验收
+
+不依赖 Docker 时，也可以直接用 Node 跑：
+
+```powershell
+$env:DATA_DIR="D:\code\n8n-image-workflow-delivery\data"
+$env:PROMPTS_DIR="D:\code\n8n-image-workflow-delivery\prompts"
+node services/image-adapter/src/server.mjs
+```
+
+另开一个终端：
+
+```powershell
+$env:DATA_DIR="D:\code\n8n-image-workflow-delivery\data"
+$env:PROMPTS_DIR="D:\code\n8n-image-workflow-delivery\prompts"
+$env:ADAPTER_URL="http://localhost:7070"
+node services/review-web/src/server.mjs
+```
+
+自动化测试：
+
+```powershell
+node --test services/image-adapter/test/*.test.mjs services/review-web/test/*.test.mjs
+```
 
 ## 隐私说明
 

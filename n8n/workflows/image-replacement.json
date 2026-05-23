@@ -1,0 +1,93 @@
+{
+  "name": "商品图替换批量生成",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "scan-schedule",
+      "name": "每 5 分钟扫描",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://image-adapter:7070/api/scan",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "scan-folders",
+      "name": "扫描商品图和参考图",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://image-adapter:7070/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"limit\": 2\n}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "generate-queued",
+      "name": "生成排队任务",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "每 5 分钟扫描": {
+      "main": [
+        [
+          {
+            "node": "扫描商品图和参考图",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "扫描商品图和参考图": {
+      "main": [
+        [
+          {
+            "node": "生成排队任务",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "local-delivery-v1",
+  "id": "image-replacement-local-v1",
+  "tags": []
+}

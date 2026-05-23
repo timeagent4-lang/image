@@ -1,0 +1,6 @@
+Use the reference image as the target scene. Preserve the model's pose, body proportions, face, skin tone, camera angle, lighting, background, and overall composition.
+Replace only the visible underwear or garment worn by the model with the product shown in the product image.
+Preserve the product's color, silhouette, fabric texture, lace, straps, waistband, trims, pattern, and visible design details.
+Make the garment fit naturally on the body while keeping the result realistic, clean, and commercially usable.
+Do not alter the model's identity, pose, body shape, background, or lighting except for minimal adjustments needed for garment fit.
+Do not add text, watermark, logos, extra accessories, or unrelated clothing.

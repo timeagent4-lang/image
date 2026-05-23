@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+import { generateTask } from "../src/generator.mjs";
+import { readPromptForProvider } from "../src/prompts.mjs";
+import { createTaskStore } from "../src/task-store.mjs";
+
+async function makeFixture() {
+  const fs = await import("node:fs/promises");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "image-adapter-gen-"));
+  const dataDir = path.join(root, "data");
+  const promptsDir = path.join(root, "prompts");
+  await mkdir(path.join(dataDir, "input", "products"), { recursive: true });
+  await mkdir(path.join(dataDir, "input", "references"), { recursive: true });
+  await mkdir(promptsDir, { recursive: true });
+  await writeFile(path.join(dataDir, "input", "products", "P001.png"), "product");
+  await writeFile(path.join(dataDir, "input", "references", "R001.png"), "reference");
+  await writeFile(path.join(promptsDir, "volcengine_replace_garment.zh.txt"), "中文提示词");
+  await writeFile(path.join(promptsDir, "openai_replace_garment.en.txt"), "English prompt");
+  return { root, dataDir, promptsDir };
+}
+
+test("readPromptForProvider selects provider-specific prompt templates", async () => {
+  const fixture = await makeFixture();
+  try {
+    assert.equal(await readPromptForProvider(fixture.promptsDir, "volcengine"), "中文提示词");
+    assert.equal(await readPromptForProvider(fixture.promptsDir, "openai"), "English prompt");
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("generateTask in mock mode writes a PNG and moves task to review", async () => {
+  const fixture = await makeFixture();
+  try {
+    const store = createTaskStore({ dataDir: fixture.dataDir, provider: "mock" });
+    const scan = await store.scanPairs();
+    const task = scan.created[0];
+
+    const result = await generateTask(task.id, {
+      dataDir: fixture.dataDir,
+      promptsDir: fixture.promptsDir,
+      provider: "mock",
+    });
+
+    assert.equal(result.status, "success");
+    const updated = await store.readTask(task.id);
+    assert.equal(updated.status, "review");
+    assert.equal(updated.version, 1);
+    assert.equal(updated.outputs.length, 1);
+
+    const bytes = await readFile(path.join(fixture.dataDir, ...updated.outputs[0].split("/")));
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("generateTask records a stable missing_api_key error for real providers", async () => {
+  const fixture = await makeFixture();
+  try {
+    const store = createTaskStore({ dataDir: fixture.dataDir, provider: "openai" });
+    const scan = await store.scanPairs();
+    const task = scan.created[0];
+
+    const result = await generateTask(task.id, {
+      dataDir: fixture.dataDir,
+      promptsDir: fixture.promptsDir,
+      provider: "openai",
+      openai: { apiKey: "", model: "gpt-image-1" },
+    });
+
+    assert.equal(result.status, "failed");
+    assert.equal(result.error.code, "missing_api_key");
+    const updated = await store.readTask(task.id);
+    assert.equal(updated.status, "failed");
+    assert.equal(updated.error.code, "missing_api_key");
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});

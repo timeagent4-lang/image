@@ -166,10 +166,33 @@ function decodeDataUrl(dataUrl, originalName) {
     throw new Error(`${originalName || "图片"} 只支持 jpg、png、webp 图片。`);
   }
   const [, mimeType, base64] = match;
+  const bytes = Buffer.from(base64, "base64");
+  if (!isValidImageBytes(bytes, mimeType)) {
+    throw new Error(`${originalName || "图片"} 不是有效图片。`);
+  }
   return {
     extension: UPLOAD_MIME_EXTENSIONS[mimeType],
-    bytes: Buffer.from(base64, "base64"),
+    bytes,
   };
+}
+
+function isValidImageBytes(bytes, mimeType) {
+  if (mimeType === "image/png") {
+    return bytes.length > 8
+      && bytes[0] === 0x89
+      && bytes[1] === 0x50
+      && bytes[2] === 0x4e
+      && bytes[3] === 0x47;
+  }
+  if (mimeType === "image/jpeg") {
+    return bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9;
+  }
+  if (mimeType === "image/webp") {
+    return bytes.length > 12
+      && bytes.subarray(0, 4).toString("ascii") === "RIFF"
+      && bytes.subarray(8, 12).toString("ascii") === "WEBP";
+  }
+  return false;
 }
 
 async function uniqueUploadPath(targetDir, fileName) {

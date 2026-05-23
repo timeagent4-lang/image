@@ -127,7 +127,8 @@ test("public settings persist without exposing API keys", async () => {
 test("saveUploadedFiles stores product images with safe unique names", async () => {
   const dataDir = await makeFixture();
   try {
-    const dataUrl = `data:image/png;base64,${Buffer.from("image-bytes").toString("base64")}`;
+    const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
+    const dataUrl = `data:image/png;base64,${pngBytes.toString("base64")}`;
 
     const result = await saveUploadedFiles(dataDir, "products", [
       { name: "../产品 图.png", dataUrl },
@@ -138,8 +139,8 @@ test("saveUploadedFiles stores product images with safe unique names", async () 
       "input/products/产品_图.png",
       "input/products/产品_图-2.png",
     ]);
-    assert.equal(await readFile(path.join(dataDir, "input", "products", "产品_图.png"), "utf8"), "image-bytes");
-    assert.equal(await readFile(path.join(dataDir, "input", "products", "产品_图-2.png"), "utf8"), "image-bytes");
+    assert.deepEqual(await readFile(path.join(dataDir, "input", "products", "产品_图.png")), pngBytes);
+    assert.deepEqual(await readFile(path.join(dataDir, "input", "products", "产品_图-2.png")), pngBytes);
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }
@@ -155,6 +156,10 @@ test("saveUploadedFiles rejects unsupported upload targets and file types", asyn
     await assert.rejects(
       () => saveUploadedFiles(dataDir, "products", [{ name: "a.txt", dataUrl: "data:text/plain;base64,aW1hZ2U=" }]),
       /只支持/,
+    );
+    await assert.rejects(
+      () => saveUploadedFiles(dataDir, "products", [{ name: "fake.png", dataUrl: "data:image/png;base64,aW1hZ2U=" }]),
+      /不是有效图片/,
     );
   } finally {
     await rm(dataDir, { recursive: true, force: true });

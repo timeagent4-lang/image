@@ -1,6 +1,7 @@
 import http from "node:http";
 import { readConfig } from "./config.mjs";
 import { generateQueuedTasks, generateTask } from "./generator.mjs";
+import { loadRuntimeConfig } from "./runtime-settings.mjs";
 import { createTaskStore } from "./task-store.mjs";
 
 function sendJson(response, statusCode, payload) {
@@ -29,10 +30,10 @@ function notFound(response) {
 }
 
 export function createAdapterServer(config = readConfig()) {
-  const store = createTaskStore({ dataDir: config.dataDir, provider: config.provider });
-
   return http.createServer(async (request, response) => {
     try {
+      const runtimeConfig = await loadRuntimeConfig(config);
+      const store = createTaskStore({ dataDir: runtimeConfig.dataDir, provider: runtimeConfig.provider });
       const url = new URL(request.url, "http://localhost");
 
       if (request.method === "OPTIONS") {
@@ -41,7 +42,7 @@ export function createAdapterServer(config = readConfig()) {
       }
 
       if (request.method === "GET" && url.pathname === "/health") {
-        sendJson(response, 200, { ok: true, provider: config.provider });
+        sendJson(response, 200, { ok: true, provider: runtimeConfig.provider });
         return;
       }
 
@@ -59,11 +60,11 @@ export function createAdapterServer(config = readConfig()) {
       if (request.method === "POST" && url.pathname === "/api/generate") {
         const body = await readJson(request);
         if (body.id) {
-          sendJson(response, 200, await generateTask(body.id, config));
+          sendJson(response, 200, await generateTask(body.id, runtimeConfig));
           return;
         }
-        const limit = Number(body.limit || config.generateCountPerPair || 1);
-        sendJson(response, 200, { results: await generateQueuedTasks(config, limit) });
+        const limit = Number(body.limit || runtimeConfig.generateCountPerPair || 1);
+        sendJson(response, 200, { results: await generateQueuedTasks(runtimeConfig, limit) });
         return;
       }
 
@@ -79,7 +80,7 @@ export function createAdapterServer(config = readConfig()) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== "undefined" && import.meta.url === `file://${process.argv[1]}`) {
   const config = readConfig();
   createAdapterServer(config).listen(config.port, () => {
     console.log(`image-adapter listening on ${config.port}`);

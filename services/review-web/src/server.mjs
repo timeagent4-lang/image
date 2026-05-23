@@ -192,7 +192,7 @@ export function createReviewServer(config = readConfig()) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== "undefined" && import.meta.url === `file://${process.argv[1]}`) {
   const config = readConfig();
   createReviewServer(config).listen(config.port, () => {
     console.log(`review-web listening on ${config.port}`);

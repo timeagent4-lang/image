@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 import { readConfig } from "./config.mjs";
 import {
   approveTask,
+  getProviderStatus,
   listTasks,
   loadPublicSettings,
   readPrompt,
   rejectTask,
   retryTask,
+  saveUploadedFiles,
   savePublicSettings,
   writePrompt,
 } from "./review-store.mjs";
@@ -133,8 +135,10 @@ export function createReviewServer(config = readConfig()) {
       }
 
       if (request.method === "GET" && url.pathname === "/api/settings") {
+        const settings = await loadPublicSettings(config.dataDir, config);
         sendJson(response, 200, {
-          settings: await loadPublicSettings(config.dataDir, config),
+          settings,
+          providerStatus: getProviderStatus(config, settings),
         });
         return;
       }
@@ -164,6 +168,12 @@ export function createReviewServer(config = readConfig()) {
         await writePrompt(config.promptsDir, "volcengine_replace_garment.zh.txt", body.prompts?.volcengine || "");
         await writePrompt(config.promptsDir, "openai_replace_garment.en.txt", body.prompts?.openai || "");
         sendJson(response, 200, { ok: true });
+        return;
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/upload") {
+        const body = await readJson(request);
+        sendJson(response, 200, await saveUploadedFiles(config.dataDir, body.target, body.files || []));
         return;
       }
 

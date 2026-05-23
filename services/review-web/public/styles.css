@@ -203,6 +203,78 @@ p {
   padding: 14px 14px 8px;
 }
 
+.upload-section {
+  display: grid;
+  gap: 10px;
+}
+
+.upload-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.upload-card {
+  min-height: 96px;
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  border: 1px dashed #bfc9c5;
+  border-radius: 8px;
+  background: #fbfffe;
+  color: var(--ink);
+  text-align: center;
+  padding: 12px 10px;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.upload-card strong {
+  font-size: 15px;
+}
+
+.upload-card span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.upload-card:hover,
+.upload-card.dragging {
+  border-color: var(--accent);
+  background: #edf8f6;
+  transform: translateY(-1px);
+}
+
+.upload-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.provider-status {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f7f2e8;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.provider-status strong {
+  color: var(--ink);
+}
+
+.provider-status.ready {
+  background: #eaf6e9;
+  color: #326c35;
+}
+
+.provider-status.missing {
+  background: #fff2d7;
+  color: var(--warning);
+}
+
 .section-title,
 .field-label {
   display: block;

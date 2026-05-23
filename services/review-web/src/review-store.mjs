@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 function nowIso() {
@@ -11,6 +11,15 @@ function toPosixPath(filePath) {
 
 function absoluteFromRelative(dataDir, relativePath) {
   return path.join(dataDir, ...relativePath.split("/"));
+}
+
+async function exists(filePath) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function taskPath(dataDir, taskId) {
@@ -128,4 +137,96 @@ export async function writePrompt(promptsDir, fileName, content) {
   await mkdir(promptsDir, { recursive: true });
   await writeFile(path.join(promptsDir, fileName), content);
   return { fileName, content };
+}
+
+const UPLOAD_TARGETS = {
+  products: "input/products",
+  references: "input/references",
+};
+
+const UPLOAD_MIME_EXTENSIONS = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+function sanitizeUploadName(fileName, extension) {
+  const parsed = path.parse(path.basename(fileName || `image${extension}`));
+  const baseName = (parsed.name || "image")
+    .replace(/\s+/gu, "_")
+    .replace(/[^\p{L}\p{N}._-]+/gu, "_")
+    .replace(/^_+|_+$/gu, "")
+    .slice(0, 80) || "image";
+  return `${baseName}${extension}`;
+}
+
+function decodeDataUrl(dataUrl, originalName) {
+  const match = String(dataUrl || "").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) {
+    throw new Error(`${originalName || "图片"} 只支持 jpg、png、webp 图片。`);
+  }
+  const [, mimeType, base64] = match;
+  return {
+    extension: UPLOAD_MIME_EXTENSIONS[mimeType],
+    bytes: Buffer.from(base64, "base64"),
+  };
+}
+
+async function uniqueUploadPath(targetDir, fileName) {
+  const parsed = path.parse(fileName);
+  let candidate = fileName;
+  let index = 2;
+
+  while (await exists(path.join(targetDir, candidate))) {
+    candidate = `${parsed.name}-${index}${parsed.ext}`;
+    index += 1;
+  }
+
+  return candidate;
+}
+
+export async function saveUploadedFiles(dataDir, target, files = []) {
+  const relativeDir = UPLOAD_TARGETS[target];
+  if (!relativeDir) {
+    throw new Error("上传类型不正确。");
+  }
+
+  const absoluteDir = absoluteFromRelative(dataDir, relativeDir);
+  await mkdir(absoluteDir, { recursive: true });
+
+  const saved = [];
+  for (const file of files) {
+    const decoded = decodeDataUrl(file.dataUrl, file.name);
+    const sanitizedName = sanitizeUploadName(file.name, decoded.extension);
+    const uniqueName = await uniqueUploadPath(absoluteDir, sanitizedName);
+    const relativePath = toPosixPath(path.join(relativeDir, uniqueName));
+    await writeFile(path.join(absoluteDir, uniqueName), decoded.bytes);
+    saved.push({ name: uniqueName, relativePath, size: decoded.bytes.length });
+  }
+
+  return { target, saved };
+}
+
+export function getProviderStatus(config = {}, settings = {}) {
+  const currentProvider = settings.provider || config.provider || "mock";
+  return {
+    currentProvider,
+    providers: {
+      mock: {
+        configured: true,
+        label: "mock 演示",
+        message: "可直接演示，不会调用外部模型。",
+      },
+      volcengine: {
+        configured: Boolean(config.volcengineApiKey),
+        label: "火山引擎 / 即梦",
+        message: config.volcengineApiKey ? "API Key 已配置。" : "缺少 VOLCENGINE_API_KEY。",
+      },
+      openai: {
+        configured: Boolean(config.openaiApiKey),
+        label: "OpenAI GPT Image",
+        message: config.openaiApiKey ? "API Key 已配置。" : "缺少 OPENAI_API_KEY。",
+      },
+    },
+  };
 }

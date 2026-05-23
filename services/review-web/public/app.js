@@ -4,6 +4,7 @@ const state = {
   status: "all",
   search: "",
   settings: {},
+  providerStatus: null,
   prompts: { volcengine: "", openai: "" },
 };
 
@@ -15,6 +16,11 @@ const el = {
   refreshButton: document.querySelector("#refreshButton"),
   scanButton: document.querySelector("#scanButton"),
   adminButton: document.querySelector("#adminButton"),
+  uploadCards: document.querySelectorAll("[data-upload-target]"),
+  productUploadInput: document.querySelector("#productUploadInput"),
+  referenceUploadInput: document.querySelector("#referenceUploadInput"),
+  uploadMessage: document.querySelector("#uploadMessage"),
+  providerStatusBar: document.querySelector("#providerStatusBar"),
   statusFilters: document.querySelector("#statusFilters"),
   searchInput: document.querySelector("#searchInput"),
   taskList: document.querySelector("#taskList"),
@@ -106,6 +112,15 @@ function renderMetrics() {
   el.countFailed.textContent = state.tasks.filter((task) => task.status === "failed").length;
   el.countDone.textContent = state.tasks.filter((task) => ["approved", "rejected"].includes(task.status)).length;
   el.providerLine.textContent = `模型：${state.settings.provider || "mock"}`;
+
+  const provider = state.providerStatus?.providers?.[state.providerStatus.currentProvider || state.settings.provider];
+  if (provider) {
+    el.providerStatusBar.className = `provider-status ${provider.configured ? "ready" : "missing"}`;
+    el.providerStatusBar.innerHTML = `<strong>${provider.label}</strong><span>${provider.message}</span>`;
+  } else {
+    el.providerStatusBar.className = "provider-status";
+    el.providerStatusBar.textContent = "模型配置加载中";
+  }
 }
 
 function renderTaskList() {
@@ -219,6 +234,7 @@ async function loadAll() {
     api("/api/tasks"),
   ]);
   state.settings = settings.settings || {};
+  state.providerStatus = settings.providerStatus || null;
   state.prompts = prompts.prompts || state.prompts;
   state.tasks = tasks.tasks || [];
   if (!state.tasks.find((task) => task.id === state.selectedId)) {
@@ -238,15 +254,76 @@ async function taskAction(action, successMessage) {
 el.refreshButton.addEventListener("click", () => loadAll().then(() => showToast("已刷新")));
 el.scanButton.addEventListener("click", async () => {
   el.scanButton.disabled = true;
+  const originalLabel = el.scanButton.textContent;
   try {
-    await api("/api/scan", { method: "POST" });
-    await api("/api/generate", { method: "POST", body: JSON.stringify({ limit: Number(state.settings.generateCountPerPair || 1) }) });
+    el.scanButton.textContent = "扫描素材中";
+    const scan = await api("/api/scan", { method: "POST" });
+    el.scanButton.textContent = "生成图片中";
+    const generated = await api("/api/generate", { method: "POST", body: JSON.stringify({ limit: Number(state.settings.generateCountPerPair || 1) }) });
     await loadAll();
-    showToast("已扫描并生成一批任务");
+    showToast(`已新增 ${scan.created?.length || 0} 个任务，生成 ${generated.results?.length || 0} 张`);
   } finally {
     el.scanButton.disabled = false;
+    el.scanButton.textContent = originalLabel;
   }
 });
+
+function inputForTarget(target) {
+  return target === "products" ? el.productUploadInput : el.referenceUploadInput;
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(reader.result));
+    reader.addEventListener("error", () => reject(new Error(`${file.name} 读取失败`)));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadFiles(target, fileList) {
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  el.uploadMessage.textContent = `正在上传 ${files.length} 张图片...`;
+  try {
+    const payload = {
+      target,
+      files: await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        dataUrl: await fileToDataUrl(file),
+      }))),
+    };
+    const result = await api("/api/upload", { method: "POST", body: JSON.stringify(payload) });
+    el.uploadMessage.textContent = `已上传 ${result.saved?.length || 0} 张，可点击扫描并生成。`;
+    await loadAll();
+    showToast(target === "products" ? "商品图已上传" : "参考图已上传");
+  } catch (error) {
+    el.uploadMessage.textContent = error.message;
+    showToast(error.message);
+  }
+}
+
+for (const card of el.uploadCards) {
+  const target = card.dataset.uploadTarget;
+  const input = inputForTarget(target);
+  card.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    uploadFiles(target, input.files).finally(() => {
+      input.value = "";
+    });
+  });
+  card.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    card.classList.add("dragging");
+  });
+  card.addEventListener("dragleave", () => card.classList.remove("dragging"));
+  card.addEventListener("drop", (event) => {
+    event.preventDefault();
+    card.classList.remove("dragging");
+    uploadFiles(target, event.dataTransfer.files);
+  });
+}
 
 el.statusFilters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-status]");

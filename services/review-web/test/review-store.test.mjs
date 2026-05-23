@@ -6,9 +6,11 @@ import test from "node:test";
 
 import {
   approveTask,
+  getProviderStatus,
   loadPublicSettings,
   rejectTask,
   retryTask,
+  saveUploadedFiles,
   savePublicSettings,
 } from "../src/review-store.mjs";
 
@@ -120,4 +122,57 @@ test("public settings persist without exposing API keys", async () => {
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }
+});
+
+test("saveUploadedFiles stores product images with safe unique names", async () => {
+  const dataDir = await makeFixture();
+  try {
+    const dataUrl = `data:image/png;base64,${Buffer.from("image-bytes").toString("base64")}`;
+
+    const result = await saveUploadedFiles(dataDir, "products", [
+      { name: "../产品 图.png", dataUrl },
+      { name: "../产品 图.png", dataUrl },
+    ]);
+
+    assert.deepEqual(result.saved.map((item) => item.relativePath), [
+      "input/products/产品_图.png",
+      "input/products/产品_图-2.png",
+    ]);
+    assert.equal(await readFile(path.join(dataDir, "input", "products", "产品_图.png"), "utf8"), "image-bytes");
+    assert.equal(await readFile(path.join(dataDir, "input", "products", "产品_图-2.png"), "utf8"), "image-bytes");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("saveUploadedFiles rejects unsupported upload targets and file types", async () => {
+  const dataDir = await makeFixture();
+  try {
+    await assert.rejects(
+      () => saveUploadedFiles(dataDir, "misc", [{ name: "a.png", dataUrl: "data:image/png;base64,aW1hZ2U=" }]),
+      /上传类型不正确/,
+    );
+    await assert.rejects(
+      () => saveUploadedFiles(dataDir, "products", [{ name: "a.txt", dataUrl: "data:text/plain;base64,aW1hZ2U=" }]),
+      /只支持/,
+    );
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("getProviderStatus reports current provider readiness without exposing keys", () => {
+  const status = getProviderStatus(
+    {
+      provider: "volcengine",
+      volcengineApiKey: "volc-secret",
+      openaiApiKey: "",
+    },
+    { provider: "openai" },
+  );
+
+  assert.equal(status.currentProvider, "openai");
+  assert.equal(status.providers.volcengine.configured, true);
+  assert.equal(status.providers.openai.configured, false);
+  assert.equal(JSON.stringify(status).includes("secret"), false);
 });

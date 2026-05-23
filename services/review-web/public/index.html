@@ -30,6 +30,24 @@
 
       <main class="workspace">
         <aside class="sidebar" aria-label="筛选和任务队列">
+          <section class="filter-section upload-section">
+            <div class="section-title">上传素材</div>
+            <div class="upload-grid">
+              <button class="upload-card" data-upload-target="products" type="button">
+                <strong>商品图</strong>
+                <span>拖拽或点击上传</span>
+              </button>
+              <button class="upload-card" data-upload-target="references" type="button">
+                <strong>参考图</strong>
+                <span>拖拽或点击上传</span>
+              </button>
+            </div>
+            <input id="productUploadInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+            <input id="referenceUploadInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+            <p class="upload-note" id="uploadMessage">上传后会保存到本地文件夹，可继续点击扫描生成。</p>
+            <div class="provider-status" id="providerStatusBar"></div>
+          </section>
+
           <section class="filter-section">
             <div class="section-title">状态</div>
             <div class="segmented" id="statusFilters">
@@ -52,8 +70,8 @@
 
         <section class="review-panel" aria-label="图片对比审核">
           <div class="empty-state" id="emptyState">
-            <h2>把商品图和参考图放入文件夹后，点击“扫描并生成”</h2>
-            <p>默认 mock 模式可直接跑通交付演示，切换真实模型后会调用配置的供应商。</p>
+            <h2>上传商品图和参考图后，点击“扫描并生成”</h2>
+            <p>也可以直接把图片放进本地文件夹；mock 模式可直接跑通交付演示。</p>
           </div>
 
           <div class="compare-grid" id="compareGrid" hidden>

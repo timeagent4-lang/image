@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 const cssPath = path.join(import.meta.dirname, "..", "public", "styles.css");
+const htmlPath = path.join(import.meta.dirname, "..", "public", "index.html");
 
 test("hidden panels stay hidden even when component classes set display", async () => {
   const css = await readFile(cssPath, "utf8");
@@ -15,4 +16,14 @@ test("bottom action bar uses clear action-sized buttons", async () => {
   const css = await readFile(cssPath, "utf8");
 
   assert.match(css, /\.actionbar\s+button\s*\{[^}]*min-height:\s*46px/i);
+});
+
+test("workspace exposes separate product and reference upload zones", async () => {
+  const html = await readFile(htmlPath, "utf8");
+  const css = await readFile(cssPath, "utf8");
+
+  assert.match(html, /data-upload-target="products"/);
+  assert.match(html, /data-upload-target="references"/);
+  assert.match(css, /\.upload-card\s*\{/);
+  assert.match(css, /\.upload-card\.dragging\s*\{/);
 });

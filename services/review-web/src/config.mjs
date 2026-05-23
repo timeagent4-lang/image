@@ -11,5 +11,7 @@ export function readConfig(env = process.env) {
     generateCountPerPair: Number(env.GENERATE_COUNT_PER_PAIR || 1),
     timeoutSeconds: Number(env.TASK_TIMEOUT_SECONDS || 180),
     retryCount: Number(env.TASK_RETRY_COUNT || 2),
+    volcengineApiKey: env.VOLCENGINE_API_KEY || "",
+    openaiApiKey: env.OPENAI_API_KEY || "",
   };
 }

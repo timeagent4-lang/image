@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const cssPath = path.join(import.meta.dirname, "..", "public", "styles.css");
+
+test("hidden panels stay hidden even when component classes set display", async () => {
+  const css = await readFile(cssPath, "utf8");
+
+  assert.match(css, /\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
+});
+
+test("bottom action bar uses clear action-sized buttons", async () => {
+  const css = await readFile(cssPath, "utf8");
+
+  assert.match(css, /\.actionbar\s+button\s*\{[^}]*min-height:\s*46px/i);
+});

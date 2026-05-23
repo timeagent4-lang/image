@@ -38,9 +38,13 @@ button {
   cursor: pointer;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .app-shell {
   min-height: 100svh;
-  padding-bottom: 80px;
+  padding-bottom: 96px;
 }
 
 .topbar {
@@ -320,8 +324,8 @@ p {
 .review-panel {
   min-height: calc(100svh - var(--header-h) - 116px);
   display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 14px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
 }
 
 .empty-state {
@@ -349,6 +353,7 @@ p {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   min-height: 0;
+  align-content: start;
 }
 
 .image-stage {
@@ -433,14 +438,21 @@ p {
   bottom: 16px;
   display: flex;
   justify-content: center;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  padding: 14px 16px;
   background: rgba(255, 253, 250, 0.94);
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: var(--shadow);
   backdrop-filter: blur(16px);
   z-index: 25;
+}
+
+.actionbar button {
+  min-height: 46px;
+  min-width: 88px;
+  padding: 0 18px;
+  font-weight: 800;
 }
 
 .zoom-dialog {

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>商品换装审核台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="brand-mark">IR</div>
+          <div>
+            <h1>商品换装审核台</h1>
+            <p id="providerLine">模型：加载中</p>
+          </div>
+        </div>
+        <div class="top-metrics" aria-label="任务统计">
+          <div><span id="countReview">0</span><small>待审核</small></div>
+          <div><span id="countFailed">0</span><small>失败</small></div>
+          <div><span id="countDone">0</span><small>已处理</small></div>
+        </div>
+        <div class="top-actions">
+          <button class="ghost-button" id="refreshButton" type="button">刷新</button>
+          <button class="primary-button" id="scanButton" type="button">扫描并生成</button>
+          <button class="icon-button" id="adminButton" type="button" title="管理员设置">设置</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar" aria-label="筛选和任务队列">
+          <section class="filter-section">
+            <div class="section-title">状态</div>
+            <div class="segmented" id="statusFilters">
+              <button class="active" data-status="all" type="button">全部</button>
+              <button data-status="review" type="button">待审核</button>
+              <button data-status="failed" type="button">失败</button>
+              <button data-status="approved" type="button">通过</button>
+              <button data-status="rejected" type="button">废弃</button>
+            </div>
+          </section>
+          <section class="filter-section">
+            <label class="field-label" for="searchInput">搜索</label>
+            <input id="searchInput" class="text-input" type="search" placeholder="商品、参考图或任务 ID" />
+          </section>
+          <section class="queue-section">
+            <div class="section-title">任务队列</div>
+            <div class="task-list" id="taskList"></div>
+          </section>
+        </aside>
+
+        <section class="review-panel" aria-label="图片对比审核">
+          <div class="empty-state" id="emptyState">
+            <h2>把商品图和参考图放入文件夹后，点击“扫描并生成”</h2>
+            <p>默认 mock 模式可直接跑通交付演示，切换真实模型后会调用配置的供应商。</p>
+          </div>
+
+          <div class="compare-grid" id="compareGrid" hidden>
+            <article class="image-stage">
+              <div class="stage-head">
+                <span>商品图</span>
+                <button class="mini-button" data-zoom="product" type="button">放大</button>
+              </div>
+              <div class="image-frame"><img id="productImage" alt="商品图" /></div>
+            </article>
+            <article class="image-stage">
+              <div class="stage-head">
+                <span>参考图</span>
+                <button class="mini-button" data-zoom="reference" type="button">放大</button>
+              </div>
+              <div class="image-frame"><img id="referenceImage" alt="参考图" /></div>
+            </article>
+            <article class="image-stage result-stage">
+              <div class="stage-head">
+                <span>生成图</span>
+                <button class="mini-button" data-zoom="output" type="button">放大</button>
+              </div>
+              <div class="image-frame"><img id="outputImage" alt="生成图" /></div>
+              <div class="failure-box" id="failureBox" hidden></div>
+            </article>
+          </div>
+
+          <div class="detail-strip" id="detailStrip" hidden>
+            <div>
+              <small>任务 ID</small>
+              <strong id="selectedTaskId">-</strong>
+            </div>
+            <div>
+              <small>当前状态</small>
+              <strong id="selectedStatus">-</strong>
+            </div>
+            <div>
+              <small>版本</small>
+              <strong id="selectedVersion">-</strong>
+            </div>
+            <div>
+              <small>供应商</small>
+              <strong id="selectedProvider">-</strong>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="actionbar" id="actionbar" hidden>
+        <button class="approve-button" id="approveButton" type="button">通过</button>
+        <button class="neutral-button" id="regenerateButton" type="button">重做</button>
+        <button class="danger-button" id="rejectButton" type="button">废弃</button>
+        <button class="neutral-button" id="retryButton" type="button">重试失败</button>
+        <button class="ghost-button" id="historyButton" type="button">历史版本</button>
+      </footer>
+    </div>
+
+    <dialog id="zoomDialog" class="zoom-dialog">
+      <button class="dialog-close" id="closeZoomButton" type="button">关闭</button>
+      <img id="zoomImage" alt="放大预览" />
+    </dialog>
+
+    <aside class="drawer" id="historyDrawer" aria-label="历史版本">
+      <div class="drawer-head">
+        <h2>历史版本</h2>
+        <button class="icon-button" id="closeHistoryButton" type="button">关闭</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </aside>
+
+    <aside class="drawer admin-drawer" id="adminDrawer" aria-label="管理员设置">
+      <div class="drawer-head">
+        <h2>管理员设置</h2>
+        <button class="icon-button" id="closeAdminButton" type="button">关闭</button>
+      </div>
+      <div class="admin-form">
+        <label class="field-label" for="adminPassword">管理员密码</label>
+        <input id="adminPassword" class="text-input" type="password" placeholder="输入 ADMIN_PASSWORD" />
+
+        <label class="field-label" for="providerSelect">图片供应商</label>
+        <select id="providerSelect" class="text-input">
+          <option value="mock">mock 演示</option>
+          <option value="volcengine">火山引擎 / 即梦</option>
+          <option value="openai">OpenAI GPT Image</option>
+        </select>
+
+        <div class="settings-grid">
+          <label>每组生成数<input id="generateCountInput" class="text-input" type="number" min="1" max="8" /></label>
+          <label>超时秒数<input id="timeoutInput" class="text-input" type="number" min="30" max="900" /></label>
+          <label>重试次数<input id="retryInput" class="text-input" type="number" min="0" max="10" /></label>
+        </div>
+
+        <label class="field-label" for="volcPrompt">火山/即梦中文提示词</label>
+        <textarea id="volcPrompt" class="prompt-input" spellcheck="false"></textarea>
+
+        <label class="field-label" for="openaiPrompt">OpenAI 英文提示词</label>
+        <textarea id="openaiPrompt" class="prompt-input" spellcheck="false"></textarea>
+
+        <button class="primary-button" id="saveAdminButton" type="button">保存设置</button>
+        <p class="admin-note" id="adminMessage"></p>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast" hidden></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

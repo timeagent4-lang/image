@@ -105,6 +105,12 @@ export function createReviewServer(config = readConfig()) {
         return;
       }
 
+      if (request.method === "POST" && url.pathname === "/api/generate") {
+        const body = await readJson(request);
+        sendJson(response, 200, await proxyAdapter(config, "/api/generate", body));
+        return;
+      }
+
       if (request.method === "POST" && url.pathname.startsWith("/api/tasks/")) {
         const [, , , taskId, action] = url.pathname.split("/");
         if (action === "approve") {

@@ -6,6 +6,8 @@ data/input/products/*
 !data/input/products/.gitkeep
 data/input/references/*
 !data/input/references/.gitkeep
+data/input/quality-references/*
+!data/input/quality-references/.gitkeep
 data/output/review/*
 !data/output/review/.gitkeep
 data/output/approved/*

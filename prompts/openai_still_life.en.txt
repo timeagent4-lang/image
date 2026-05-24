@@ -1,9 +1,9 @@
-Create a clean still-life ecommerce product image. Use the reference image only for composition, background color, product placement, lighting direction, shadows, camera angle, and commercial display style.
+Create a clean still-life ecommerce product image. Use the reference image for composition, background color, product placement, lighting direction, shadows, camera angle, and commercial display style. Preserve the packaging boxes, advertising layout, and existing text regions from the reference image. Do not change the overall canvas ratio or display structure.
 
 The product image is the only source of truth for the real product appearance. Preserve the detected product details: color, print, fabric texture, silhouette, folded layers, edges, waistband, leg openings, straps, cup shape, underband, neckline, lace, bow, trim, seamless edges, plain fabric, or any other decoration that actually appears in the product image.
 
 If a quality reference image is provided, use it only as guidance for image clarity, commercial finish, packaging layout, and detail fidelity. Do not copy product identity from the quality reference.
 
-Do not add lace, bows, ruffles, floral prints, straps, padding, logos, or decorations that are not present in the product image. Seamless products must remain seamless. Plain products must remain plain.
+Do not add lace, bows, ruffles, floral prints, straps, padding, logos, or decorations that are not present in the product image. Seamless products must remain seamless. Plain products must remain plain. If the reference image shows folded product display, do not unfold it into worn, opened, or flat underwear. Preserve folded layers, thickness, edges, and placement angle.
 
-Generate only a static product display image. Do not include people, bodies, models, skin, wearing scenes, adult framing, sexualized framing, transparent/exposing effects, extra text, watermarks, brand logos, or unrelated objects.
+Generate only a static product display image. Do not include people, bodies, models, skin, wearing scenes, adult framing, sexualized framing, transparent/exposing effects, extra text that was not already in the reference image, watermarks, brand logos, or unrelated objects.

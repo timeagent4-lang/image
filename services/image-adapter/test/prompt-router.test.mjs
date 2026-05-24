@@ -32,6 +32,8 @@ test("routed prompt templates keep product details dynamic", async () => {
   assert.match(stillLifePrompt, /真实商品外观/);
   assert.match(stillLifePrompt, /按商品识别结果保留真实细节/);
   assert.match(stillLifePrompt, /不要添加商品图中不存在的蕾丝、蝴蝶结、花边或装饰/);
+  assert.match(stillLifePrompt, /保留参考图中的包装盒、广告版式和已有文字区域/);
+  assert.match(stillLifePrompt, /参考图是折叠陈列时不要展开成穿着或平铺效果/);
   assert.match(modelWornPrompt, /只替换服饰区域/);
   assert.match(modelWornPrompt, /不改变人物身份/);
   assert.match(modelWornPrompt, /保留肩带、杯型、下围、领口、面料和印花等商品真实结构/);

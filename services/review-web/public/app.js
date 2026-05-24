@@ -19,6 +19,8 @@ const el = {
   uploadCards: document.querySelectorAll("[data-upload-target]"),
   productUploadInput: document.querySelector("#productUploadInput"),
   referenceUploadInput: document.querySelector("#referenceUploadInput"),
+  qualityUploadInput: document.querySelector("#qualityUploadInput"),
+  workflowModeSelect: document.querySelector("#workflowModeSelect"),
   uploadMessage: document.querySelector("#uploadMessage"),
   providerStatusBar: document.querySelector("#providerStatusBar"),
   statusFilters: document.querySelector("#statusFilters"),
@@ -257,7 +259,10 @@ el.scanButton.addEventListener("click", async () => {
   const originalLabel = el.scanButton.textContent;
   try {
     el.scanButton.textContent = "扫描素材中";
-    const scan = await api("/api/scan", { method: "POST" });
+    const scan = await api("/api/scan", {
+      method: "POST",
+      body: JSON.stringify({ workflowMode: el.workflowModeSelect.value }),
+    });
     el.scanButton.textContent = "生成图片中";
     const generated = await api("/api/generate", { method: "POST", body: JSON.stringify({ limit: Number(state.settings.generateCountPerPair || 1) }) });
     await loadAll();
@@ -269,7 +274,9 @@ el.scanButton.addEventListener("click", async () => {
 });
 
 function inputForTarget(target) {
-  return target === "products" ? el.productUploadInput : el.referenceUploadInput;
+  if (target === "products") return el.productUploadInput;
+  if (target === "references") return el.referenceUploadInput;
+  return el.qualityUploadInput;
 }
 
 function fileToDataUrl(file) {
@@ -297,7 +304,12 @@ async function uploadFiles(target, fileList) {
     const result = await api("/api/upload", { method: "POST", body: JSON.stringify(payload) });
     el.uploadMessage.textContent = `已上传 ${result.saved?.length || 0} 张，可点击扫描并生成。`;
     await loadAll();
-    showToast(target === "products" ? "商品图已上传" : "参考图已上传");
+    const labels = {
+      products: "商品图已上传",
+      references: "参考图已上传",
+      "quality-references": "效果参考图已上传",
+    };
+    showToast(labels[target] || "图片已上传");
   } catch (error) {
     el.uploadMessage.textContent = error.message;
     showToast(error.message);

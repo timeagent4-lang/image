@@ -210,12 +210,12 @@ p {
 
 .upload-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
 .upload-card {
-  min-height: 96px;
+  min-height: 86px;
   display: grid;
   align-content: center;
   gap: 7px;
@@ -229,7 +229,8 @@ p {
 }
 
 .upload-card strong {
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 .upload-card span {
@@ -248,6 +249,15 @@ p {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.compact-label {
+  margin-bottom: 6px;
+}
+
+.compact-select {
+  min-height: 38px;
+  padding: 8px 10px;
 }
 
 .provider-status {

@@ -18,12 +18,15 @@ test("bottom action bar uses clear action-sized buttons", async () => {
   assert.match(css, /\.actionbar\s+button\s*\{[^}]*min-height:\s*46px/i);
 });
 
-test("workspace exposes separate product and reference upload zones", async () => {
+test("workspace exposes product reference and quality reference upload zones", async () => {
   const html = await readFile(htmlPath, "utf8");
   const css = await readFile(cssPath, "utf8");
 
   assert.match(html, /data-upload-target="products"/);
   assert.match(html, /data-upload-target="references"/);
+  assert.match(html, /data-upload-target="quality-references"/);
+  assert.match(html, /id="workflowModeSelect"/);
+  assert.match(css, /\.upload-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
   assert.match(css, /\.upload-card\s*\{/);
   assert.match(css, /\.upload-card\.dragging\s*\{/);
 });

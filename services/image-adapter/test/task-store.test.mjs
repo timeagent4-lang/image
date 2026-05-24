@@ -12,6 +12,7 @@ async function makeTempDataDir() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "image-adapter-"));
   await mkdir(path.join(root, "input", "products"), { recursive: true });
   await mkdir(path.join(root, "input", "references"), { recursive: true });
+  await mkdir(path.join(root, "input", "quality-references"), { recursive: true });
   await mkdir(path.join(root, "output", "review"), { recursive: true });
   await mkdir(path.join(root, "tasks"), { recursive: true });
   return root;
@@ -96,6 +97,24 @@ test("scan initializes garment workflow metadata defaults", async () => {
     const task = await store.readTask("P001__R001");
     assert.equal(task.qualityReference, null);
     assert.equal(task.workflowMode, "auto");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("scan attaches optional quality reference and workflow mode to new tasks", async () => {
+  const dataDir = await makeTempDataDir();
+  try {
+    await writeFile(path.join(dataDir, "input", "products", "P001.jpg"), "product-a");
+    await writeFile(path.join(dataDir, "input", "references", "R001.jpg"), "reference-a");
+    await writeFile(path.join(dataDir, "input", "quality-references", "success.png"), "quality-a");
+
+    const store = createTaskStore({ dataDir, provider: "mock" });
+    await store.scanPairs({ workflowMode: "model_worn" });
+
+    const task = await store.readTask("P001__R001");
+    assert.equal(task.qualityReference, "input/quality-references/success.png");
+    assert.equal(task.workflowMode, "model_worn");
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }

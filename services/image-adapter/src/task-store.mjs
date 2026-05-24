@@ -50,6 +50,11 @@ async function listImages(dataDir, relativeDir) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function normalizeWorkflowMode(workflowMode) {
+  const allowed = new Set(["auto", "still_life", "model_worn", "flat_lay", "packaging", "mixed"]);
+  return allowed.has(workflowMode) ? workflowMode : "auto";
+}
+
 export function createTaskStore({ dataDir, provider }) {
   async function readTask(taskId) {
     const content = await readFile(taskPath(dataDir, taskId), "utf8");
@@ -74,10 +79,13 @@ export function createTaskStore({ dataDir, provider }) {
     return tasks.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   }
 
-  async function scanPairs() {
+  async function scanPairs(options = {}) {
     await ensureDataDirs(dataDir);
     const products = await listImages(dataDir, "input/products");
     const references = await listImages(dataDir, "input/references");
+    const qualityReferences = await listImages(dataDir, "input/quality-references");
+    const qualityReference = qualityReferences[0]?.relativePath || null;
+    const workflowMode = normalizeWorkflowMode(options.workflowMode);
     const created = [];
     const skipped = [];
 
@@ -94,8 +102,8 @@ export function createTaskStore({ dataDir, provider }) {
           id,
           product: product.relativePath,
           reference: reference.relativePath,
-          qualityReference: null,
-          workflowMode: "auto",
+          qualityReference,
+          workflowMode,
           status: "queued",
           provider,
           version: 0,
@@ -109,7 +117,13 @@ export function createTaskStore({ dataDir, provider }) {
       }
     }
 
-    return { created, skipped, products: products.length, references: references.length };
+    return {
+      created,
+      skipped,
+      products: products.length,
+      references: references.length,
+      qualityReferences: qualityReferences.length,
+    };
   }
 
   return {

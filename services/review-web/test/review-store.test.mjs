@@ -146,6 +146,23 @@ test("saveUploadedFiles stores product images with safe unique names", async () 
   }
 });
 
+test("saveUploadedFiles stores quality reference images in the quality reference folder", async () => {
+  const dataDir = await makeFixture();
+  try {
+    const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
+    const dataUrl = `data:image/png;base64,${pngBytes.toString("base64")}`;
+
+    const result = await saveUploadedFiles(dataDir, "quality-references", [
+      { name: "success.png", dataUrl },
+    ]);
+
+    assert.equal(result.saved[0].relativePath, "input/quality-references/success.png");
+    assert.deepEqual(await readFile(path.join(dataDir, "input", "quality-references", "success.png")), pngBytes);
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test("saveUploadedFiles rejects unsupported upload targets and file types", async () => {
   const dataDir = await makeFixture();
   try {

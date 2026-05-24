@@ -142,6 +142,7 @@ export async function writePrompt(promptsDir, fileName, content) {
 const UPLOAD_TARGETS = {
   products: "input/products",
   references: "input/references",
+  "quality-references": "input/quality-references",
 };
 
 const UPLOAD_MIME_EXTENSIONS = {

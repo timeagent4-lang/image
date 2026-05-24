@@ -54,7 +54,8 @@ export function createAdapterServer(config = readConfig()) {
       }
 
       if (request.method === "POST" && url.pathname === "/api/scan") {
-        const scan = await store.scanPairs();
+        const body = await readJson(request);
+        const scan = await store.scanPairs({ workflowMode: body.workflowMode });
         sendJson(response, 200, scan);
         return;
       }

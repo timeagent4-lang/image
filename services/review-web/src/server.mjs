@@ -103,7 +103,8 @@ export function createReviewServer(config = readConfig()) {
       }
 
       if (request.method === "POST" && url.pathname === "/api/scan") {
-        sendJson(response, 200, await proxyAdapter(config, "/api/scan"));
+        const body = await readJson(request);
+        sendJson(response, 200, await proxyAdapter(config, "/api/scan", body));
         return;
       }
 

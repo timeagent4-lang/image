@@ -140,6 +140,31 @@ assert.deepEqual(analysis.product.mustPreserve, [
 ]);
 ```
 
+- [ ] **Step 1b: Write no-lace product tests**
+
+Add a second product case so the analyzer does not hard-code lace or bows:
+
+```js
+const seamlessBra = analyzeSceneText({
+  productDescription: "seamless wireless bra, white smooth cooling fabric, thin straps, dotted blue bow print, soft V neckline, wide underband, no lace, no decorative bow",
+  referenceDescription: "model wearing a bra against a wood wall"
+});
+
+assert.equal(seamlessBra.product.category, "bra");
+assert.equal(seamlessBra.reference.sceneType, "model_worn");
+assert.deepEqual(seamlessBra.product.mustPreserve, [
+  "base_color",
+  "print",
+  "smooth_seamless_fabric",
+  "thin_straps",
+  "v_neckline",
+  "wide_underband",
+  "wireless_shape"
+]);
+assert.equal(seamlessBra.product.hasLace, false);
+assert.equal(seamlessBra.product.hasDecorativeBow, false);
+```
+
 - [ ] **Step 2: Run focused test**
 
 ```powershell
@@ -235,15 +260,16 @@ git --git-dir=D:\code\n8n-image-workflow-delivery.gitdb --work-tree=D:\code\n8n-
 
 - [ ] **Step 1: Write failing tests**
 
-Assert prompt files exist and include required safety phrases:
+Assert prompt files exist and include required safety phrases. Do not require lace-specific phrases globally because many products are seamless or plain:
 
 ```js
 assert.match(stillLifePrompt, /静物商品图/);
 assert.match(stillLifePrompt, /真实商品外观/);
-assert.match(stillLifePrompt, /白色腰头蕾丝/);
-assert.match(stillLifePrompt, /白色裤脚蕾丝/);
+assert.match(stillLifePrompt, /按商品识别结果保留真实细节/);
+assert.match(stillLifePrompt, /不要添加商品图中不存在的蕾丝、蝴蝶结、花边或装饰/);
 assert.match(modelWornPrompt, /只替换服饰区域/);
 assert.match(modelWornPrompt, /不改变人物身份/);
+assert.match(modelWornPrompt, /保留肩带、杯型、下围、领口、面料和印花等商品真实结构/);
 ```
 
 - [ ] **Step 2: Run focused test**
@@ -258,17 +284,20 @@ Expected: FAIL because new files do not exist.
 
 Still-life prompt must say:
 
-- Use product image as the source of truth for color, print, fabric, lace, bow, fold, and edge detail.
+- Use product image as the source of truth for detected color, print, fabric, structure, decoration, fold, and edge detail.
 - Use reference image as composition, lighting, background, and placement.
 - Optional quality reference controls detail density and commercial finish, not product identity.
 - Generate only still product imagery.
 - Avoid people, body, skin, wearing scenes, adult/sexy framing, extra text, watermark, and unrelated products.
+- Never add lace, bows, floral print, text, padding, straps, or other decorations unless they are detected from the product image.
 
 Model-worn prompt must say:
 
 - Preserve model pose, face, identity, body shape, background, and lighting.
 - Replace only the garment area.
 - Product appearance is source of truth.
+- Preserve only the product's detected structures, such as shoulder straps, cup shape, neckline, underband, waistband, leg opening, lace, seamless edges, plain fabric, print, or decorative bow.
+- Do not invent missing decoration. A seamless product should remain seamless; a plain product should remain plain.
 - Avoid changing body exposure, sexualized pose, age, identity, or skin.
 
 - [ ] **Step 4: Verify and commit**
@@ -345,12 +374,14 @@ Quality checker:
 
 ```js
 const result = checkGeneratedDetails({
-  requiredDetails: ["white_leg_lace", "black_bow", "fabric_texture"],
-  generatedDescription: "cotton texture and black bow, but lace is beige"
+  requiredDetails: ["smooth_seamless_fabric", "thin_straps", "wide_underband"],
+  forbiddenDetails: ["lace", "decorative_bow"],
+  generatedDescription: "smooth white wireless bra with thin straps, but lace was added along the neckline"
 });
 
 assert.equal(result.passed, false);
-assert.deepEqual(result.missing, ["white_leg_lace"]);
+assert.deepEqual(result.missing, ["wide_underband"]);
+assert.deepEqual(result.unwanted, ["lace"]);
 ```
 
 Generator retry:
@@ -375,6 +406,7 @@ First version uses deterministic metadata checks and provider response metadata 
 - Never retry more than once.
 - Store QA result in task version metadata.
 - Retry only when required details are missing.
+- Retry when unwanted details appear, for example adding lace to a seamless product.
 - Keep provider safety errors visible instead of hiding them.
 
 - [ ] **Step 4: Verify and commit**
@@ -493,7 +525,8 @@ git --git-dir=D:\code\n8n-image-workflow-delivery.gitdb --work-tree=D:\code\n8n-
 
 ## Self-Review
 
-- The plan covers optional successful-result references, underwear and bra generalization, static product scenes, model-worn scenes, provider prompt routing, and QA retry.
+- The plan covers optional successful-result references, underwear and bra generalization, seamless/no-lace products, static product scenes, model-worn scenes, provider prompt routing, and QA retry.
 - The first version avoids adding a new paid vision-analysis provider. It creates a deterministic analysis boundary now, so a real multimodal analyzer can be plugged in later without rewriting generation.
 - Prompt safety is explicit: static prompts avoid people and body terms; model-worn prompts preserve identity and replace only garment regions.
+- Product details are dynamic. Lace, bows, waist lace, leg lace, straps, cup shape, underband, seamless edges, and plain fabric are preserved only when detected from the product image, and missing decorations must not be invented.
 - The OpenAI provider remains optional and uses the existing API key configuration path.

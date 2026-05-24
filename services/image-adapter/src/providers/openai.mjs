@@ -30,7 +30,7 @@ export async function generateWithOpenAI(task, prompt, config) {
   form.append("size", config.openai.size);
   form.append("image[]", await imageBlob(config.dataDir, task.reference), path.basename(task.reference));
   form.append("image[]", await imageBlob(config.dataDir, task.product), path.basename(task.product));
-  if (task.qualityReference) {
+  if (task.useQualityReferenceInGeneration && task.qualityReference) {
     form.append("image[]", await imageBlob(config.dataDir, task.qualityReference), path.basename(task.qualityReference));
   }
 

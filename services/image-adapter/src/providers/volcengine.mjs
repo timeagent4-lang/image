@@ -26,7 +26,7 @@ export async function generateWithVolcengine(task, prompt, config) {
 
   const productImage = await imageAsDataUrl(config.dataDir, task.product);
   const referenceImage = await imageAsDataUrl(config.dataDir, task.reference);
-  const qualityReferenceImage = task.qualityReference
+  const qualityReferenceImage = task.useQualityReferenceInGeneration && task.qualityReference
     ? await imageAsDataUrl(config.dataDir, task.qualityReference)
     : null;
   const images = [referenceImage, productImage];

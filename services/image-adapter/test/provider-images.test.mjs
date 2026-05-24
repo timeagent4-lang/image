@@ -19,7 +19,7 @@ async function makeDataDir() {
   return dataDir;
 }
 
-test("generateWithVolcengine sends optional quality reference after reference and product images", async () => {
+test("generateWithVolcengine does not send quality reference by default", async () => {
   const dataDir = await makeDataDir();
   const originalFetch = globalThis.fetch;
   let requestBody;
@@ -35,6 +35,49 @@ test("generateWithVolcengine sends optional quality reference after reference an
         product: "input/products/product.png",
         reference: "input/references/reference.png",
         qualityReference: "input/quality-references/success.png",
+        useQualityReferenceInGeneration: false,
+      },
+      "prompt with 效果参考",
+      {
+        dataDir,
+        volcengine: {
+          apiKey: "key",
+          baseUrl: "https://example.test/images",
+          model: "model",
+          responseFormat: "b64_json",
+          size: "1024x1024",
+          watermark: false,
+        },
+      },
+    );
+
+    assert.equal(requestBody.image.length, 2);
+    assert.match(requestBody.image[0], /^data:image\/png;base64,/);
+    assert.match(requestBody.image[1], /^data:image\/png;base64,/);
+    assert.match(requestBody.prompt, /效果参考/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("generateWithVolcengine sends quality reference only when explicitly enabled", async () => {
+  const dataDir = await makeDataDir();
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+
+  try {
+    globalThis.fetch = async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return Response.json({ data: [{ b64_json: Buffer.from("png").toString("base64") }] });
+    };
+
+    await generateWithVolcengine(
+      {
+        product: "input/products/product.png",
+        reference: "input/references/reference.png",
+        qualityReference: "input/quality-references/success.png",
+        useQualityReferenceInGeneration: true,
       },
       "prompt with 效果参考",
       {

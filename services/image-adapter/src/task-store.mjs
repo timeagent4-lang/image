@@ -103,6 +103,7 @@ export function createTaskStore({ dataDir, provider }) {
           product: product.relativePath,
           reference: reference.relativePath,
           qualityReference,
+          useQualityReferenceInGeneration: false,
           workflowMode,
           status: "queued",
           provider,

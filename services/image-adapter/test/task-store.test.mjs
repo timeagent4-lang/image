@@ -64,6 +64,7 @@ test("writeTask preserves optional garment workflow metadata", async () => {
       product: "input/products/product.png",
       reference: "input/references/reference.png",
       qualityReference: "input/quality-references/success.png",
+      useQualityReferenceInGeneration: false,
       workflowMode: "auto",
       status: "queued",
       provider: "mock",
@@ -75,10 +76,12 @@ test("writeTask preserves optional garment workflow metadata", async () => {
     });
 
     assert.equal(task.qualityReference, "input/quality-references/success.png");
+    assert.equal(task.useQualityReferenceInGeneration, false);
     assert.equal(task.workflowMode, "auto");
 
     const saved = await store.readTask("product__reference");
     assert.equal(saved.qualityReference, "input/quality-references/success.png");
+    assert.equal(saved.useQualityReferenceInGeneration, false);
     assert.equal(saved.workflowMode, "auto");
   } finally {
     await rm(dataDir, { recursive: true, force: true });
@@ -96,6 +99,7 @@ test("scan initializes garment workflow metadata defaults", async () => {
 
     const task = await store.readTask("P001__R001");
     assert.equal(task.qualityReference, null);
+    assert.equal(task.useQualityReferenceInGeneration, false);
     assert.equal(task.workflowMode, "auto");
   } finally {
     await rm(dataDir, { recursive: true, force: true });
@@ -114,6 +118,7 @@ test("scan attaches optional quality reference and workflow mode to new tasks", 
 
     const task = await store.readTask("P001__R001");
     assert.equal(task.qualityReference, "input/quality-references/success.png");
+    assert.equal(task.useQualityReferenceInGeneration, false);
     assert.equal(task.workflowMode, "model_worn");
   } finally {
     await rm(dataDir, { recursive: true, force: true });

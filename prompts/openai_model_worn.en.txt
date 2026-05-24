@@ -1,0 +1,7 @@
+Create a realistic ecommerce model image. Use the reference image for the model pose, identity, face, body proportions, skin tone, background, lighting, camera angle, and overall composition.
+
+The product image is the only source of truth for garment appearance. Replace only the garment area. Do not change the person's identity, face, body shape, pose, skin tone, background, or lighting. Preserve only the detected product structures, such as shoulder straps, cup shape, neckline, underband, waistband, leg opening, lace, seamless edges, plain fabric, print, or decorative bow.
+
+Do not invent missing decoration. A seamless product should remain seamless; a plain product should remain plain. Do not add lace, bows, ruffles, prints, padding, straps, text, logos, or accessories unless they are present in the product image.
+
+Keep the output clean, natural, and commercially usable. Do not change body exposure, sexualize the pose, alter apparent age, add text, add watermarks, add logos, or add unrelated clothing.

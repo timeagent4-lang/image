@@ -19,6 +19,10 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
+const ACTIVE_PROMPT_FILES = {
+  volcengine: "volcengine_still_life.zh.txt",
+  openai: "openai_still_life.en.txt",
+};
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -156,8 +160,8 @@ export function createReviewServer(config = readConfig()) {
       if (request.method === "GET" && url.pathname === "/api/prompts") {
         sendJson(response, 200, {
           prompts: {
-            volcengine: await readPrompt(config.promptsDir, "volcengine_replace_garment.zh.txt"),
-            openai: await readPrompt(config.promptsDir, "openai_replace_garment.en.txt"),
+            volcengine: await readPrompt(config.promptsDir, ACTIVE_PROMPT_FILES.volcengine),
+            openai: await readPrompt(config.promptsDir, ACTIVE_PROMPT_FILES.openai),
           },
         });
         return;
@@ -166,8 +170,8 @@ export function createReviewServer(config = readConfig()) {
       if (request.method === "POST" && url.pathname === "/api/prompts") {
         const body = await readJson(request);
         assertAdmin(config, body);
-        await writePrompt(config.promptsDir, "volcengine_replace_garment.zh.txt", body.prompts?.volcengine || "");
-        await writePrompt(config.promptsDir, "openai_replace_garment.en.txt", body.prompts?.openai || "");
+        await writePrompt(config.promptsDir, ACTIVE_PROMPT_FILES.volcengine, body.prompts?.volcengine || "");
+        await writePrompt(config.promptsDir, ACTIVE_PROMPT_FILES.openai, body.prompts?.openai || "");
         sendJson(response, 200, { ok: true });
         return;
       }

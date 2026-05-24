@@ -30,6 +30,9 @@ export async function generateWithOpenAI(task, prompt, config) {
   form.append("size", config.openai.size);
   form.append("image[]", await imageBlob(config.dataDir, task.reference), path.basename(task.reference));
   form.append("image[]", await imageBlob(config.dataDir, task.product), path.basename(task.product));
+  if (task.qualityReference) {
+    form.append("image[]", await imageBlob(config.dataDir, task.qualityReference), path.basename(task.qualityReference));
+  }
 
   const response = await fetch(config.openai.baseUrl, {
     method: "POST",
@@ -51,7 +54,11 @@ export async function generateWithOpenAI(task, prompt, config) {
 
   const firstImage = payload.data?.[0];
   if (firstImage?.b64_json) {
-    return { provider: "openai", imageBuffer: Buffer.from(firstImage.b64_json, "base64") };
+    return {
+      provider: "openai",
+      imageBuffer: Buffer.from(firstImage.b64_json, "base64"),
+      description: firstImage.revised_prompt || firstImage.description || "",
+    };
   }
 
   if (firstImage?.url) {
@@ -63,7 +70,11 @@ export async function generateWithOpenAI(task, prompt, config) {
         provider: "openai",
       };
     }
-    return { provider: "openai", imageBuffer: Buffer.from(await imageResponse.arrayBuffer()) };
+    return {
+      provider: "openai",
+      imageBuffer: Buffer.from(await imageResponse.arrayBuffer()),
+      description: firstImage.revised_prompt || firstImage.description || "",
+    };
   }
 
   throw {

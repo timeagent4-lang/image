@@ -82,3 +82,35 @@ test("generateTask records a stable missing_api_key error for real providers", a
     await rm(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("generateTask retries once when QA finds missing or unwanted details", async () => {
+  const fixture = await makeFixture();
+  try {
+    const store = createTaskStore({ dataDir: fixture.dataDir, provider: "mock" });
+    const scan = await store.scanPairs();
+    const task = await store.writeTask({
+      ...scan.created[0],
+      requiredDetails: ["smooth_seamless_fabric", "wide_underband"],
+      forbiddenDetails: ["lace"],
+    });
+
+    const result = await generateTask(task.id, {
+      dataDir: fixture.dataDir,
+      promptsDir: fixture.promptsDir,
+      provider: "mock",
+      mock: {
+        responses: [
+          { description: "smooth seamless fabric, but lace appears at neckline" },
+          { description: "smooth seamless fabric with wide underband and clean edge" },
+        ],
+      },
+    });
+
+    assert.equal(result.status, "success");
+    assert.equal(result.task.qa.attempts, 2);
+    assert.equal(result.task.qa.passed, true);
+    assert.match(result.task.qa.retryPrompt, /重点修正/);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});

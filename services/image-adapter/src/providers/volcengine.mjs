@@ -26,6 +26,14 @@ export async function generateWithVolcengine(task, prompt, config) {
 
   const productImage = await imageAsDataUrl(config.dataDir, task.product);
   const referenceImage = await imageAsDataUrl(config.dataDir, task.reference);
+  const qualityReferenceImage = task.qualityReference
+    ? await imageAsDataUrl(config.dataDir, task.qualityReference)
+    : null;
+  const images = [referenceImage, productImage];
+  if (qualityReferenceImage) {
+    images.push(qualityReferenceImage);
+  }
+
   const response = await fetch(config.volcengine.baseUrl, {
     method: "POST",
     headers: {
@@ -35,7 +43,7 @@ export async function generateWithVolcengine(task, prompt, config) {
     body: JSON.stringify({
       model: config.volcengine.model,
       prompt,
-      image: [referenceImage, productImage],
+      image: images,
       response_format: config.volcengine.responseFormat,
       size: config.volcengine.size,
       watermark: config.volcengine.watermark,
@@ -54,7 +62,11 @@ export async function generateWithVolcengine(task, prompt, config) {
 
   const firstImage = payload.data?.[0];
   if (firstImage?.b64_json) {
-    return { provider: "volcengine", imageBuffer: Buffer.from(firstImage.b64_json, "base64") };
+    return {
+      provider: "volcengine",
+      imageBuffer: Buffer.from(firstImage.b64_json, "base64"),
+      description: firstImage.revised_prompt || firstImage.description || "",
+    };
   }
 
   if (firstImage?.url) {
@@ -66,7 +78,11 @@ export async function generateWithVolcengine(task, prompt, config) {
         provider: "volcengine",
       };
     }
-    return { provider: "volcengine", imageBuffer: Buffer.from(await imageResponse.arrayBuffer()) };
+    return {
+      provider: "volcengine",
+      imageBuffer: Buffer.from(await imageResponse.arrayBuffer()),
+      description: firstImage.revised_prompt || firstImage.description || "",
+    };
   }
 
   throw {

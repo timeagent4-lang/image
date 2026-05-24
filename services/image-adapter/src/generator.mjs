@@ -1,7 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { absoluteFromRelative, nextOutputPath } from "./paths.mjs";
+import { nextOutputPath } from "./paths.mjs";
+import { selectRoute } from "./analysis/prompt-router.mjs";
+import { buildRetryPrompt, checkGeneratedDetails } from "./analysis/quality-checker.mjs";
 import { readPromptForProvider } from "./prompts.mjs";
 import { createTaskStore } from "./task-store.mjs";
 import { generateWithMock } from "./providers/mock.mjs";
@@ -42,6 +44,36 @@ async function callProvider(task, prompt, config) {
   };
 }
 
+function qaForGenerated(task, generated) {
+  return checkGeneratedDetails({
+    requiredDetails: task.requiredDetails || task.analysis?.product?.mustPreserve || [],
+    forbiddenDetails: task.forbiddenDetails || [],
+    generatedDescription: generated.description || "",
+  });
+}
+
+async function generateWithQa(task, prompt, config) {
+  const first = await callProvider(task, prompt, config);
+  const firstQa = qaForGenerated(task, first);
+
+  if (firstQa.passed || (!firstQa.missing.length && !firstQa.unwanted.length)) {
+    return {
+      generated: first,
+      qa: { ...firstQa, attempts: 1 },
+      prompt,
+    };
+  }
+
+  const retryPrompt = buildRetryPrompt(prompt, firstQa);
+  const second = await callProvider(task, retryPrompt, config);
+  const secondQa = qaForGenerated(task, second);
+  return {
+    generated: second,
+    qa: { ...secondQa, attempts: 2, retryPrompt },
+    prompt: retryPrompt,
+  };
+}
+
 export async function generateTask(taskId, config) {
   const store = createTaskStore({ dataDir: config.dataDir, provider: config.provider });
   const originalTask = await store.readTask(taskId);
@@ -53,9 +85,13 @@ export async function generateTask(taskId, config) {
   });
 
   try {
-    const prompt = await readPromptForProvider(config.promptsDir, config.provider);
+    const route = selectRoute({
+      workflowMode: task.workflowMode,
+      referenceSceneType: task.analysis?.reference?.sceneType || task.referenceSceneType,
+    });
+    const prompt = await readPromptForProvider(config.promptsDir, config.provider, route);
     const output = await nextOutputPath(config.dataDir, task);
-    const generated = await callProvider(task, prompt, config);
+    const { generated, qa } = await generateWithQa(task, prompt, config);
 
     await mkdir(path.dirname(output.absolutePath), { recursive: true });
     await writeFile(output.absolutePath, generated.imageBuffer);
@@ -64,6 +100,8 @@ export async function generateTask(taskId, config) {
       ...task,
       provider: generated.provider,
       status: "review",
+      route,
+      qa,
       version: output.version,
       outputs: [...(task.outputs || []), output.relativePath],
       error: null,

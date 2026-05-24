@@ -30,3 +30,11 @@ test("workspace exposes product reference and quality reference upload zones", a
   assert.match(css, /\.upload-card\s*\{/);
   assert.match(css, /\.upload-card\.dragging\s*\{/);
 });
+
+test("upload controls explain default static mode and quality reference scope", async () => {
+  const html = await readFile(htmlPath, "utf8");
+
+  assert.match(html, /<option value="auto">默认静物<\/option>/);
+  assert.match(html, /效果参考图仅用于人工对照和后续质检参考/);
+  assert.doesNotMatch(html, />自动识别</);
+});

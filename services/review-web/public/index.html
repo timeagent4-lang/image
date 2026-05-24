@@ -43,7 +43,7 @@
               </button>
               <button class="upload-card" data-upload-target="quality-references" type="button">
                 <strong>效果参考图</strong>
-                <span>可选，控制质感</span>
+                <span>可选，人工对照</span>
               </button>
             </div>
             <input id="productUploadInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
@@ -51,11 +51,11 @@
             <input id="qualityUploadInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
             <label class="field-label compact-label" for="workflowModeSelect">生成模式</label>
             <select id="workflowModeSelect" class="text-input compact-select">
-              <option value="auto">自动识别</option>
+              <option value="auto">默认静物</option>
               <option value="still_life">静物商品图</option>
               <option value="model_worn">模特穿着图</option>
             </select>
-            <p class="upload-note" id="uploadMessage">效果参考只控制成片风格和细节标准，真实商品以商品图为准。</p>
+            <p class="upload-note" id="uploadMessage">效果参考图仅用于人工对照和后续质检参考，默认不参与生成。</p>
             <div class="provider-status" id="providerStatusBar"></div>
           </section>
 

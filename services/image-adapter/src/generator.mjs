@@ -52,8 +52,27 @@ function qaForGenerated(task, generated) {
   });
 }
 
+function metadataOnlyQa() {
+  return {
+    mode: "metadata_only",
+    passed: null,
+    missing: [],
+    unwanted: [],
+    attempts: 1,
+    skippedReason: "no_vision_checker",
+  };
+}
+
 async function generateWithQa(task, prompt, config) {
   const first = await callProvider(task, prompt, config);
+  if (config.provider !== "mock") {
+    return {
+      generated: first,
+      qa: metadataOnlyQa(),
+      prompt,
+    };
+  }
+
   const firstQa = qaForGenerated(task, first);
 
   if (firstQa.passed || (!firstQa.missing.length && !firstQa.unwanted.length)) {

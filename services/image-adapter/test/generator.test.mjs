@@ -8,6 +8,9 @@ import { generateTask } from "../src/generator.mjs";
 import { readPromptForProvider } from "../src/prompts.mjs";
 import { createTaskStore } from "../src/task-store.mjs";
 
+const TEST_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l2E1tQAAAABJRU5ErkJggg==";
+
 async function makeFixture() {
   const fs = await import("node:fs/promises");
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "image-adapter-gen-"));
@@ -111,6 +114,54 @@ test("generateTask retries once when QA finds missing or unwanted details", asyn
     assert.equal(result.task.qa.passed, true);
     assert.match(result.task.qa.retryPrompt, /重点修正/);
   } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("generateTask skips visual QA retries for real providers without a vision checker", async () => {
+  const fixture = await makeFixture();
+  const originalFetch = globalThis.fetch;
+  let requestCount = 0;
+  globalThis.fetch = async () => {
+    requestCount += 1;
+    return {
+      ok: true,
+      async json() {
+        return { data: [{ b64_json: TEST_PNG_BASE64 }] };
+      },
+    };
+  };
+
+  try {
+    const store = createTaskStore({ dataDir: fixture.dataDir, provider: "volcengine" });
+    const scan = await store.scanPairs();
+    const task = await store.writeTask({
+      ...scan.created[0],
+      requiredDetails: ["black_bow", "cotton_texture"],
+      forbiddenDetails: ["extra_lace"],
+    });
+
+    const result = await generateTask(task.id, {
+      dataDir: fixture.dataDir,
+      promptsDir: fixture.promptsDir,
+      provider: "volcengine",
+      volcengine: {
+        apiKey: "test-key",
+        model: "test-model",
+        baseUrl: "https://example.test/images",
+        responseFormat: "b64_json",
+        size: "1024x1024",
+        watermark: false,
+      },
+    });
+
+    assert.equal(result.status, "success");
+    assert.equal(requestCount, 1);
+    assert.equal(result.task.qa.mode, "metadata_only");
+    assert.equal(result.task.qa.skippedReason, "no_vision_checker");
+    assert.equal(result.task.qa.attempts, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
     await rm(fixture.root, { recursive: true, force: true });
   }
 });

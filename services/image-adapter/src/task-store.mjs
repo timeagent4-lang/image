@@ -21,6 +21,7 @@ async function ensureDataDirs(dataDir) {
   const dirs = [
     "input/products",
     "input/references",
+    "input/quality-references",
     "output/review",
     "output/approved",
     "output/rejected",
@@ -93,6 +94,8 @@ export function createTaskStore({ dataDir, provider }) {
           id,
           product: product.relativePath,
           reference: reference.relativePath,
+          qualityReference: null,
+          workflowMode: "auto",
           status: "queued",
           provider,
           version: 0,

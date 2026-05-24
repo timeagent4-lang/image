@@ -54,6 +54,53 @@ test("scan creates every product x reference task and skips existing tasks", asy
   }
 });
 
+test("writeTask preserves optional garment workflow metadata", async () => {
+  const dataDir = await makeTempDataDir();
+  try {
+    const store = createTaskStore({ dataDir, provider: "mock" });
+    const task = await store.writeTask({
+      id: "product__reference",
+      product: "input/products/product.png",
+      reference: "input/references/reference.png",
+      qualityReference: "input/quality-references/success.png",
+      workflowMode: "auto",
+      status: "queued",
+      provider: "mock",
+      version: 0,
+      outputs: [],
+      error: null,
+      created_at: "2026-05-24T00:00:00.000Z",
+      updated_at: "2026-05-24T00:00:00.000Z",
+    });
+
+    assert.equal(task.qualityReference, "input/quality-references/success.png");
+    assert.equal(task.workflowMode, "auto");
+
+    const saved = await store.readTask("product__reference");
+    assert.equal(saved.qualityReference, "input/quality-references/success.png");
+    assert.equal(saved.workflowMode, "auto");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("scan initializes garment workflow metadata defaults", async () => {
+  const dataDir = await makeTempDataDir();
+  try {
+    await writeFile(path.join(dataDir, "input", "products", "P001.jpg"), "product-a");
+    await writeFile(path.join(dataDir, "input", "references", "R001.jpg"), "reference-a");
+
+    const store = createTaskStore({ dataDir, provider: "mock" });
+    await store.scanPairs();
+
+    const task = await store.readTask("P001__R001");
+    assert.equal(task.qualityReference, null);
+    assert.equal(task.workflowMode, "auto");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test("nextOutputPath increments versions without overwriting earlier outputs", async () => {
   const dataDir = await makeTempDataDir();
   try {

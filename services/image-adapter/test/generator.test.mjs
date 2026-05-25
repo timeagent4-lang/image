@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { generateTask } from "../src/generator.mjs";
+import { buildPromptForTask, generateTask } from "../src/generator.mjs";
 import { readPromptForProvider } from "../src/prompts.mjs";
 import { createTaskStore } from "../src/task-store.mjs";
 
@@ -164,4 +164,18 @@ test("generateTask skips visual QA retries for real providers without a vision c
     globalThis.fetch = originalFetch;
     await rm(fixture.root, { recursive: true, force: true });
   }
+});
+
+test("buildPromptForTask appends optional task-level recognition notes", () => {
+  const prompt = buildPromptForTask("base prompt", {
+    productDescription: "six folded cotton briefs with black bows and distinct prints",
+    referenceDescription: "pink still-life layout with packaging and bottom text",
+    replacementInstructions: "preserve each colorway and do not change brightness",
+  });
+
+  assert.match(prompt, /base prompt/);
+  assert.match(prompt, /任务补充识别信息/);
+  assert.match(prompt, /six folded cotton briefs/);
+  assert.match(prompt, /pink still-life layout/);
+  assert.match(prompt, /preserve each colorway/);
 });

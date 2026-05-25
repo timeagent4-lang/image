@@ -52,6 +52,20 @@ function qaForGenerated(task, generated) {
   });
 }
 
+export function buildPromptForTask(basePrompt, task = {}) {
+  const notes = [
+    task.productDescription ? `- 商品图识别：${task.productDescription}` : null,
+    task.referenceDescription ? `- 参考图识别：${task.referenceDescription}` : null,
+    task.replacementInstructions ? `- 替换要求：${task.replacementInstructions}` : null,
+  ].filter(Boolean);
+
+  if (notes.length === 0) {
+    return basePrompt;
+  }
+
+  return `${basePrompt}\n\n任务补充识别信息：\n${notes.join("\n")}`;
+}
+
 function metadataOnlyQa() {
   return {
     mode: "metadata_only",
@@ -108,7 +122,8 @@ export async function generateTask(taskId, config) {
       workflowMode: task.workflowMode,
       referenceSceneType: task.analysis?.reference?.sceneType || task.referenceSceneType,
     });
-    const prompt = await readPromptForProvider(config.promptsDir, config.provider, route);
+    const basePrompt = await readPromptForProvider(config.promptsDir, config.provider, route);
+    const prompt = buildPromptForTask(basePrompt, task);
     const output = await nextOutputPath(config.dataDir, task);
     const { generated, qa } = await generateWithQa(task, prompt, config);
 

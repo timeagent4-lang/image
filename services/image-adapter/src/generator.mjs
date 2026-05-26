@@ -4,6 +4,7 @@ import path from "node:path";
 import { nextOutputPath } from "./paths.mjs";
 import { selectRoute } from "./analysis/prompt-router.mjs";
 import { buildRetryPrompt, checkGeneratedDetails } from "./analysis/quality-checker.mjs";
+import { buildPromptForTask } from "./prompt-builder.mjs";
 import { readPromptForProvider } from "./prompts.mjs";
 import { createTaskStore } from "./task-store.mjs";
 import { generateWithMock } from "./providers/mock.mjs";
@@ -52,19 +53,7 @@ function qaForGenerated(task, generated) {
   });
 }
 
-export function buildPromptForTask(basePrompt, task = {}) {
-  const notes = [
-    task.productDescription ? `- 商品图识别：${task.productDescription}` : null,
-    task.referenceDescription ? `- 参考图识别：${task.referenceDescription}` : null,
-    task.replacementInstructions ? `- 替换要求：${task.replacementInstructions}` : null,
-  ].filter(Boolean);
-
-  if (notes.length === 0) {
-    return basePrompt;
-  }
-
-  return `${basePrompt}\n\n任务补充识别信息：\n${notes.join("\n")}`;
-}
+export { buildPromptForTask };
 
 function metadataOnlyQa() {
   return {
@@ -123,7 +112,7 @@ export async function generateTask(taskId, config) {
       referenceSceneType: task.analysis?.reference?.sceneType || task.referenceSceneType,
     });
     const basePrompt = await readPromptForProvider(config.promptsDir, config.provider, route);
-    const prompt = buildPromptForTask(basePrompt, task);
+    const prompt = buildPromptForTask(basePrompt, task, { provider: config.provider, route });
     const output = await nextOutputPath(config.dataDir, task);
     const { generated, qa } = await generateWithQa(task, prompt, config);
 
